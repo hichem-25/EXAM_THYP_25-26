@@ -3,100 +3,50 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@base <https://univ-paris8.fr/onto/NotesMaster> .
 
 <https://univ-paris8.fr/onto/NotesMaster> a owl:Ontology ;
-    rdfs:label "Ontologie NotesMaster – Gestion des Cours et Évaluations"@fr ;
-    rdfs:comment "Ontologie simple pour représenter les cours, étudiants, enseignants et évaluations dans un Master."@fr .
+    rdfs:label "Ontologie NotesMaster"@fr ;
+    rdfs:comment "Ontologie pour gérer les cours, étudiants et évaluations"@fr .
 
-### ======== Classes ========
+### Classes
+:Master a owl:Class ; rdfs:label "Master"@fr .
+:Cours a owl:Class ; rdfs:label "Cours"@fr .
+:Etudiant a owl:Class ; rdfs:label "Étudiant"@fr .
+:Enseignant a owl:Class ; rdfs:label "Enseignant"@fr .
+:Evaluation a owl:Class ; rdfs:label "Évaluation"@fr .
+:Note a owl:Class ; rdfs:label "Note"@fr .
 
-:Master rdf:type owl:Class ;
-    rdfs:label "Master"@fr .
+### Object properties
+:estInscrit a owl:ObjectProperty ;
+    rdfs:domain :Etudiant ; rdfs:range :Cours ;
+    rdfs:label "est inscrit à"@fr .
 
-:Cours rdf:type owl:Class ;
-    rdfs:label "Cours"@fr .
+:enseigne a owl:ObjectProperty ;
+    rdfs:domain :Enseignant ; rdfs:range :Cours ;
+    rdfs:label "enseigne"@fr .
 
-:Etudiant rdf:type owl:Class ;
-    rdfs:label "Étudiant"@fr .
+:aPourEvaluation a owl:ObjectProperty ;
+    rdfs:domain :Cours ; rdfs:range :Evaluation ;
+    rdfs:label "a pour évaluation"@fr .
 
-:Enseignant rdf:type owl:Class ;
-    rdfs:label "Enseignant"@fr .
+:aEteEvalue a owl:ObjectProperty ;
+    rdfs:domain :Etudiant ; rdfs:range :Evaluation ;
+    rdfs:label "a été évalué"@fr .
 
-:Evaluation rdf:type owl:Class ;
-    rdfs:label "Évaluation"@fr .
+:aNote a owl:ObjectProperty ;
+    rdfs:domain :Evaluation ; rdfs:range :Note ;
+    rdfs:label "a pour note"@fr .
 
-:Note rdf:type owl:Class ;
-    rdfs:label "Note"@fr .
+### Datatype properties
+:valeur a owl:DatatypeProperty ;
+    rdfs:domain :Note ; rdfs:range xsd:decimal ;
+    rdfs:label "valeur"@fr .
 
-### ======== Propriétés Objet ========
+:dateEvaluation a owl:DatatypeProperty ;
+    rdfs:domain :Evaluation ; rdfs:range xsd:date ;
+    rdfs:label "date de l'évaluation"@fr .
 
-:estInscrit rdf:type owl:ObjectProperty ;
-    rdfs:label "est inscrit à"@fr ;
-    rdfs:domain :Etudiant ;
-    rdfs:range :Cours .
-
-:enseigne rdf:type owl:ObjectProperty ;
-    rdfs:label "enseigne"@fr ;
-    rdfs:domain :Enseignant ;
-    rdfs:range :Cours .
-
-:aPourEvaluation rdf:type owl:ObjectProperty ;
-    rdfs:label "a pour évaluation"@fr ;
-    rdfs:domain :Cours ;
-    rdfs:range :Evaluation .
-
-:aEteEvalue rdf:type owl:ObjectProperty ;
-    rdfs:label "a été évalué"@fr ;
-    rdfs:domain :Etudiant ;
-    rdfs:range :Evaluation .
-
-:aNote rdf:type owl:ObjectProperty ;
-    rdfs:label "a pour note"@fr ;
-    rdfs:domain :Evaluation ;
-    rdfs:range :Note .
-
-### ======== Propriétés de Données ========
-
-:valeur rdf:type owl:DatatypeProperty ;
-    rdfs:label "valeur de la note"@fr ;
-    rdfs:domain :Note ;
-    rdfs:range xsd:decimal .
-
-:dateEvaluation rdf:type owl:DatatypeProperty ;
-    rdfs:label "date de l’évaluation"@fr ;
-    rdfs:domain :Evaluation ;
-    rdfs:range xsd:date .
-
-:typeEvaluation rdf:type owl:DatatypeProperty ;
-    rdfs:label "type d’évaluation (examen, projet…)"@fr ;
-    rdfs:domain :Evaluation ;
-    rdfs:range xsd:string .
-
-### ======== Exemples d’individus ========
-
-:Master_Info rdf:type :Master ;
-    rdfs:label "Master Informatique"@fr .
-
-:Cours_Web rdf:type :Cours ;
-    rdfs:label "Développement Web"@fr .
-
-:Etudiant_Hichem rdf:type :Etudiant ;
-    rdfs:label "Hichem Saoud"@fr ;
-    :estInscrit :Cours_Web .
-
-:Prof_Durand rdf:type :Enseignant ;
-    rdfs:label "Professeur Durand"@fr ;
-    :enseigne :Cours_Web .
-
-:Eval_Web_Projet rdf:type :Evaluation ;
-    rdfs:label "Projet Web – Évaluation"@fr ;
-    :dateEvaluation "2025-01-12"^^xsd:date ;
-    :typeEvaluation "Projet"@fr .
-
-:Note_Hichem_Projet rdf:type :Note ;
-    rdfs:label "Note projet Hichem"@fr ;
-    :valeur "17.5"^^xsd:decimal .
-
-:Cours_Web :aPourEvaluation :Eval_Web_Projet .
-:Etudiant_Hichem :aEteEvalue :Eval_Web_Projet .
-:Eval_Web_Projet :aNote :Note_Hichem_Projet .
+:typeEvaluation a owl:DatatypeProperty ;
+    rdfs:domain :Evaluation ; rdfs:range xsd:string ;
+    rdfs:label "type d'évaluation"@fr .

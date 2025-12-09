@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Liste des cours</title>
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #222;
+}
+button {
+  padding: 10px 16px;
+  cursor: pointer;
+  background: #007bff;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  transition: 0.2s;
+}
+button:hover {
+  background: #0056b3;
+}
+#coursList {
+  margin-top: 20px;
+}
+.cours-card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.cours-card h4 {
+  margin: 0 0 6px;
+  color: #007bff;
+}
+.cours-card p {
+  margin: 4px 0;
+  color: #555;
+}
+.cours-card ul {
+  margin: 4px 0 0 20px;
+}
+</style>
+</head>
+<body>
+<h2>Liste des cours</h2>
+<button id="btnLoadCours">Charger les cours</button>
+<div id="coursList" class="muted">Les cours apparaîtront ici…</div>
+
+<script>
+/* CONFIG API */
+const API_BASE = 'http://localhost/omk_thyp_25-26_clone/api';
+const KEY_ID = 'CkRbaJ8hFbW3bYAPbzTsevISzDu7SIw6';
+const KEY_SECRET = 'b4aJFLVNtOvqUBVzxomHOgrEmwd5UxLc';
+const $ = sel => document.querySelector(sel);
+
+function buildApiUrl(path){
+  const url = new URL(API_BASE + path);
+  url.searchParams.set('key_identity', KEY_ID);
+  url.searchParams.set('key_credential', KEY_SECRET);
+  return url.toString();
+}
+
+async function apiGet(path){
+  const res = await fetch(buildApiUrl(path));
+  if(!res.ok) throw new Error(`GET ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+/* ----- Récupérer les cours ----- */
+async function getCours() {
+  // Essayer plusieurs méthodes
+  try {
+    const coursByLabel = await apiGet('/items?resource_class_label=Cours&per_page=100');
+    if (coursByLabel.length > 0) return coursByLabel;
+  } catch (e) {}
+  
+  try {
+    const coursByClassId = await apiGet('/items?resource_class_id=notesmaster:Cours&per_page=100');
+    if (coursByClassId.length > 0) return coursByClassId;
+  } catch (e) {}
+  
+  // Filtrage manuel en dernier recours
+  const allItems = await apiGet('/items?per_page=100');
+  return allItems.filter(item => {
+    const rc = item["o:resource_class"];
+    if (!rc) return false;
+    const label = rc["o:label"]?.toLowerCase() || '';
+    const id = rc["@id"]?.toLowerCase() || '';
+    return label.includes('cours') || id.includes('cours');
+  });
+}
+
+/* ----- Afficher les cours ----- */
+async function showCours() {
+  const container = $('#coursList');
+  container.textContent = "Chargement…";
+  
+  try {
+    const cours = await getCours();
+    
+    if (!cours.length) {
+      container.innerHTML = '<div class="cours-card"><h4>Aucun cours trouvé</h4></div>';
+      return;
+    }
+    
+    container.innerHTML = cours.map(c => {
+      const id = c["o:id"];
+      const titre = c["dcterms:title"]?.[0]?.["@value"] || c["o:title"] || "(Sans titre)";
+      const etudiants = c["notesmaster:estInscrit"] || [];
+      
+      return `
+        <div class="cours-card">
+          <h4>Cours #${id} — ${titre}</h4>
+          <p><strong>Étudiants inscrits :</strong></p>
+          <ul>
+            ${
+              etudiants.length
+                ? etudiants.map(e => `<li>ID étudiant : ${e.value_resource_id}</li>`).join("")
+                : "<li>Aucun étudiant inscrit</li>"
+            }
+          </ul>
+        </div>
+      `;
+    }).join("");
+  } catch (e) {
+    container.innerHTML = `<div class="cours-card"><h4>Erreur : ${e.message}</h4></div>`;
+  }
+}
+
+$('#btnLoadCours').addEventListener('click', showCours);
+</script>
+</body>
+</html>

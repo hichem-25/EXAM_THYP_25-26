@@ -53,10 +53,22 @@ button:hover {
 .cours-card ul {
   margin: 4px 0 0 20px;
 }
+#coursFilter {
+  display: block;
+  margin: 0 auto 20px;
+  padding: 8px;
+  width: 300px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
 </style>
 </head>
 <body>
 <h2>Liste des cours</h2>
+
+<!-- Champ de filtrage -->
+<input type="text" id="coursFilter" placeholder="Filtrer par titre…">
+
 <button id="btnLoadCours">Charger les cours</button>
 <div id="coursList" class="muted">Les cours apparaîtront ici…</div>
 
@@ -82,7 +94,6 @@ async function apiGet(path){
 
 /* ----- Récupérer les cours ----- */
 async function getCours() {
-  // Essayer plusieurs méthodes
   try {
     const coursByLabel = await apiGet('/items?resource_class_label=Cours&per_page=100');
     if (coursByLabel.length > 0) return coursByLabel;
@@ -93,7 +104,6 @@ async function getCours() {
     if (coursByClassId.length > 0) return coursByClassId;
   } catch (e) {}
   
-  // Filtrage manuel en dernier recours
   const allItems = await apiGet('/items?per_page=100');
   return allItems.filter(item => {
     const rc = item["o:resource_class"];
@@ -136,12 +146,27 @@ async function showCours() {
         </div>
       `;
     }).join("");
+
+    // Réinitialiser le filtre après chargement
+    $('#coursFilter').value = '';
   } catch (e) {
     container.innerHTML = `<div class="cours-card"><h4>Erreur : ${e.message}</h4></div>`;
   }
 }
 
+/* ----- Filtrer les cours affichés ----- */
+function filterCours() {
+  const filterValue = $('#coursFilter').value.toLowerCase();
+  const cards = document.querySelectorAll('.cours-card');
+  cards.forEach(card => {
+    const title = card.querySelector('h4').textContent.toLowerCase();
+    card.style.display = title.includes(filterValue) ? '' : 'none';
+  });
+}
+
+/* Événements */
 $('#btnLoadCours').addEventListener('click', showCours);
+$('#coursFilter').addEventListener('input', filterCours);
 </script>
 </body>
 </html>

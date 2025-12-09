@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Liste des évaluations</title>
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f4f6f8;
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #222;
+}
+button {
+  padding: 10px 16px;
+  cursor: pointer;
+  background: #28a745;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  transition: 0.2s;
+}
+button:hover {
+  background: #218838;
+}
+input, select {
+  padding: 8px;
+  margin: 4px 0 12px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.eval-card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.eval-card h4 {
+  margin: 0 0 6px;
+  color: #28a745;
+}
+.eval-card p {
+  margin: 4px 0;
+  color: #555;
+}
+</style>
+</head>
+<body>
+<h2>Liste des évaluations</h2>
+
+<!-- Formulaire pour créer une évaluation -->
+<div style="max-width: 400px; margin: 0 auto 20px;">
+  <input type="text" id="evalStudentId" placeholder="ID étudiant">
+  <input type="text" id="evalCoursId" placeholder="ID cours">
+  <input type="number" id="evalNote" placeholder="Note" min="0" max="20">
+  <button id="btnSetEval">Enregistrer l'évaluation</button>
+</div>
+
+<div id="evalList">Les évaluations apparaîtront ici…</div>
+
+<script>
+/* CONFIG API */
+const API_BASE = 'http://localhost/omk_thyp_25-26_clone/api';
+const KEY_ID = 'CkRbaJ8hFbW3bYAPbzTsevISzDu7SIw6';
+const KEY_SECRET = 'b4aJFLVNtOvqUBVzxomHOgrEmwd5UxLc';
+const $ = sel => document.querySelector(sel);
+
+function buildApiUrl(path){
+  const url = new URL(API_BASE + path);
+  url.searchParams.set('key_identity', KEY_ID);
+  url.searchParams.set('key_credential', KEY_SECRET);
+  return url.toString();
+}
+
+async function apiGet(path){
+  const res = await fetch(buildApiUrl(path));
+  if(!res.ok) throw new Error(`GET ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+async function apiPost(path, data){
+  const res = await fetch(buildApiUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if(!res.ok) throw new Error(`POST ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+/* ----- Enregistrer une évaluation ----- */
+async function setEval() {
+  const studentId = $('#evalStudentId').value.trim();
+  const coursId = $('#evalCoursId').value.trim();
+  const note = parseFloat($('#evalNote').value);
+  
+  if (!studentId || !coursId || isNaN(note)) {
+    alert("Veuillez remplir tous les champs correctement !");
+    return;
+  }
+  
+  try {
+    const data = {
+      "notesmaster:etudiant": studentId,
+      "notesmaster:cours": coursId,
+      "notesmaster:note": note
+    };
+    const result = await apiPost('/items', data);
+    alert(`Évaluation créée avec ID #${result["o:id"]}`);
+    showEval(); // rafraîchir la liste
+  } catch(e) {
+    alert("Erreur : " + e.message);
+  }
+}
+
+/* ----- Afficher les évaluations ----- */
+async function showEval() {
+  const container = $('#evalList');
+  container.textContent = "Chargement…";
+  
+  try {
+    const evals = await apiGet('/items?resource_class_label=Evaluation&per_page=100');
+    if (!evals.length) {
+      container.innerHTML = '<div class="eval-card"><h4>Aucune évaluation trouvée</h4></div>';
+      return;
+    }
+    
+    container.innerHTML = evals.map(e => {
+      const id = e["o:id"];
+      const note = e["notesmaster:note"] || "(Sans note)";
+      const student = e["notesmaster:etudiant"] || "(Étudiant inconnu)";
+      const cours = e["notesmaster:cours"] || "(Cours inconnu)";
+      
+      return `
+        <div class="eval-card">
+          <h4>Évaluation #${id}</h4>
+          <p><strong>Étudiant :</strong> ${student}</p>
+          <p><strong>Cours :</strong> ${cours}</p>
+          <p><strong>Note :</strong> ${note}</p>
+        </div>
+      `;
+    }).join("");
+  } catch(e) {
+    container.innerHTML = `<div class="eval-card"><h4>Erreur : ${e.message}</h4></div>`;
+  }
+}
+
+/* Événements */
+$('#btnSetEval').addEventListener('click', setEval);
+
+/* Charger les évaluations au chargement de la page */
+showEval();
+</script>
+</body>
+</html>
